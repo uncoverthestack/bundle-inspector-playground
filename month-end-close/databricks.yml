@@ -1,0 +1,28 @@
+# A finance team's month-end close. `databricks bundle validate` says OK.
+# It has 12 mistakes in it. The README says where to look, and what each one does.
+bundle:
+  name: month_end_close
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog for every table and file of this bundle
+    default: workspace
+  warehouse_id:
+    description: SQL warehouse for the open items list and the alert
+    lookup:
+      warehouse: Serverless Starter Warehouse
+
+targets:
+  dev:
+    mode: development
+    default: true
+
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: finance_prod

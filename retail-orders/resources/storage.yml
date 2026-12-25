@@ -1,0 +1,19 @@
+# Where the data lives. A development target puts your own name in front of the schema.
+resources:
+  schemas:
+    retail:
+      catalog_name: ${var.catalog}
+      name: retail_orders
+      comment: Orders, refunds and the tables the sales dashboard reads.
+
+  volumes:
+    landing:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.retail.name}
+      name: landing
+      comment: One JSON file per country and day.
+
+  # The bundle makes the scope. Put the key in it yourself: see the README.
+  secret_scopes:
+    exchange_rates:
+      name: retail-orders-${bundle.target}

@@ -1,0 +1,4 @@
+databricks-sdk
+fastapi
+psycopg[binary]
+uvicorn

@@ -1,0 +1,42 @@
+# The daily orders of a small online shop: land them, clean them, report on them.
+# Open the graph from this file to see the whole bundle on one page.
+bundle:
+  name: retail_orders
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog for every table and file of this bundle
+    default: workspace
+  warehouse_id:
+    description: SQL warehouse for the summary, the dashboard and the alert
+    lookup:
+      warehouse: Serverless Starter Warehouse
+  min_order_value:
+    description: Orders below this amount (GBP) are test orders and are left out
+    default: "1"
+
+targets:
+  dev:
+    mode: development
+    default: true
+
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: retail_prod
+      min_order_value: "5"
+    resources:
+      jobs:
+        daily_orders:
+          # Some countries report late, so production waits for them.
+          schedule:
+            quartz_cron_expression: "0 30 6 * * ?"
+            timezone_id: Europe/London
+          email_notifications:
+            on_failure:
+              - data-team@example.com

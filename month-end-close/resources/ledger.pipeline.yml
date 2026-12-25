@@ -1,0 +1,13 @@
+resources:
+  pipelines:
+    ledger:
+      name: ledger
+      serverless: true
+      continuous: true
+      catalog: ${var.catalog}
+      schema: ${resources.schemas.finance.name}
+      libraries:
+        - glob:
+            include: ../src/ledger/**
+      configuration:
+        invoice_path: /Volumes/${var.catalog}/${resources.schemas.finance.name}/${resources.volumes.invoices.name}

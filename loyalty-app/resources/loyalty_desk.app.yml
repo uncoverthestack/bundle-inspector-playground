@@ -1,0 +1,12 @@
+resources:
+  apps:
+    loyalty_desk:
+      name: ${var.app_name}
+      description: Look up a member, see their points, add more.
+      source_code_path: ../app
+      resources:
+        - name: loyalty-db
+          postgres:
+            branch: ${resources.postgres_projects.loyalty.id}/branches/production
+            database: ${resources.postgres_databases.points_db.id}
+            permission: CAN_CONNECT_AND_CREATE

@@ -1,0 +1,9 @@
+# dabi-ignore  last year's close, kept to compare with. Not deployed on purpose.
+resources:
+  jobs:
+    close_2025:
+      name: close_2025
+      tasks:
+        - task_key: post
+          notebook_task:
+            notebook_path: ../../src/post_journals.py

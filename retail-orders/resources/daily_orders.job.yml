@@ -1,0 +1,107 @@
+resources:
+  jobs:
+    daily_orders:
+      name: daily_orders
+      description: Lands yesterday's orders, refreshes the tables and the dashboard.
+      schedule:
+        quartz_cron_expression: "0 0 5 * * ?"
+        timezone_id: Europe/London
+      max_concurrent_runs: 1
+      timeout_seconds: 3600
+      parameters:
+        - name: order_date
+          default: "{{job.start_time.iso_date}}"
+        - name: schema
+          default: ${var.catalog}.${resources.schemas.retail.name}
+        - name: landing_path
+          default: /Volumes/${var.catalog}/${resources.schemas.retail.name}/${resources.volumes.landing.name}
+      tasks:
+        # One run per country, three at a time.
+        - task_key: land_orders
+          for_each_task:
+            inputs: >-
+              [{"country": "uk", "currency": "GBP"},
+               {"country": "germany", "currency": "EUR"},
+               {"country": "poland", "currency": "PLN"}]
+            concurrency: 3
+            task:
+              task_key: land_country
+              max_retries: 1
+              notebook_task:
+                notebook_path: ../src/land_orders.py
+                base_parameters:
+                  country: "{{input.country}}"
+                  currency: "{{input.currency}}"
+
+        - task_key: load_exchange_rates
+          notebook_task:
+            notebook_path: ../src/load_exchange_rates.py
+            base_parameters:
+              secret_scope: ${resources.secret_scopes.exchange_rates.name}
+
+        - task_key: count_orders
+          depends_on:
+            - task_key: land_orders
+          notebook_task:
+            notebook_path: ../src/count_orders.py
+
+        - task_key: any_orders
+          depends_on:
+            - task_key: count_orders
+          condition_task:
+            op: GREATER_THAN
+            left: "{{tasks.count_orders.values.order_count}}"
+            right: "0"
+
+        - task_key: refresh_tables
+          depends_on:
+            - task_key: any_orders
+              outcome: "true"
+            - task_key: load_exchange_rates
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.orders.id}
+
+        - task_key: log_quiet_day
+          depends_on:
+            - task_key: any_orders
+              outcome: "false"
+          notebook_task:
+            notebook_path: ../src/log_quiet_day.py
+
+        - task_key: daily_summary
+          depends_on:
+            - task_key: refresh_tables
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/reports/daily_summary.sql
+            parameters:
+              schema: "{{job.parameters.schema}}"
+              order_date: "{{job.parameters.order_date}}"
+
+        - task_key: settle_refunds
+          depends_on:
+            - task_key: refresh_tables
+          run_job_task:
+            job_id: ${resources.jobs.refunds.id}
+            job_parameters:
+              order_date: "{{job.parameters.order_date}}"
+
+        - task_key: refresh_dashboard
+          depends_on:
+            - task_key: daily_summary
+          dashboard_task:
+            dashboard_id: ${resources.dashboards.sales.id}
+            warehouse_id: ${var.warehouse_id}
+
+        # Runs whichever way the day went.
+        - task_key: remove_old_files
+          depends_on:
+            - task_key: log_quiet_day
+            - task_key: refresh_dashboard
+            - task_key: settle_refunds
+          run_if: ALL_DONE
+          notebook_task:
+            notebook_path: ../src/remove_old_files.py
+            base_parameters:
+              keep_days: "30"
