@@ -1,0 +1,17 @@
+resources:
+  schemas:
+    web:
+      catalog_name: ${var.catalog}
+      name: web_clickstream
+      comment: Page views, visits and purchases of the website and the app.
+
+  volumes:
+    events:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.web.name}
+      name: events
+      comment: JSON files from the website and the app.
+
+  experiments:
+    conversion:
+      name: /Users/${workspace.current_user.userName}/web_clickstream_conversion

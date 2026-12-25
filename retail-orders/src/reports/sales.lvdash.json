@@ -1,0 +1,52 @@
+{
+  "datasets": [
+    {
+      "name": "revenue",
+      "displayName": "Revenue by country",
+      "queryLines": [
+        "SELECT order_date, country, orders, revenue_gbp\n",
+        "FROM revenue_by_country\n",
+        "ORDER BY order_date"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "sales",
+      "displayName": "Sales",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "revenue_by_day",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "revenue",
+                  "fields": [
+                    { "name": "order_date", "expression": "`order_date`" },
+                    { "name": "country", "expression": "`country`" },
+                    { "name": "sum(revenue_gbp)", "expression": "SUM(`revenue_gbp`)" }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": { "fieldName": "order_date", "scale": { "type": "temporal" }, "displayName": "Day" },
+                "y": { "fieldName": "sum(revenue_gbp)", "scale": { "type": "quantitative" }, "displayName": "Revenue (GBP)" },
+                "color": { "fieldName": "country", "scale": { "type": "categorical" }, "displayName": "Country" }
+              },
+              "frame": { "showTitle": true, "title": "Revenue by day and country" }
+            }
+          },
+          "position": { "x": 0, "y": 0, "width": 6, "height": 8 }
+        }
+      ]
+    }
+  ]
+}

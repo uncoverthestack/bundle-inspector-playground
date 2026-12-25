@@ -1,0 +1,28 @@
+resources:
+  dashboards:
+    sales:
+      display_name: Daily sales
+      file_path: ../src/reports/sales.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+      dataset_catalog: ${var.catalog}
+      dataset_schema: ${resources.schemas.retail.name}
+
+  alerts:
+    low_sales:
+      display_name: Sales are low
+      warehouse_id: ${var.warehouse_id}
+      query_text: |
+        SELECT coalesce(sum(revenue_gbp), 0) AS revenue_today
+        FROM ${var.catalog}.${resources.schemas.retail.name}.revenue_by_country
+        WHERE order_date = current_date()
+      evaluation:
+        source:
+          name: revenue_today
+        comparison_operator: LESS_THAN
+        threshold:
+          value:
+            double_value: 100
+        empty_result_state: OK
+      schedule:
+        quartz_cron_schedule: "0 0 9 * * ?"
+        timezone_id: Europe/London

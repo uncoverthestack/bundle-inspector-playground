@@ -1,0 +1,174 @@
+diff --git a/retail-orders/databricks.yml b/retail-orders/databricks.yml
+index eaa99fe..3322933 100644
+--- a/retail-orders/databricks.yml
++++ b/retail-orders/databricks.yml
+@@ -29,7 +29,7 @@ targets:
+       root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+     variables:
+       catalog: retail_prod
+-      min_order_value: "5"
++      min_order_value: "3"
+     resources:
+       jobs:
+         daily_orders:
+diff --git a/retail-orders/resources/daily_orders.job.yml b/retail-orders/resources/daily_orders.job.yml
+index b06a772..c1eea9c 100644
+--- a/retail-orders/resources/daily_orders.job.yml
++++ b/retail-orders/resources/daily_orders.job.yml
+@@ -4,7 +4,7 @@ resources:
+       name: daily_orders
+       description: Lands yesterday's orders, refreshes the tables and the dashboard.
+       schedule:
+-        quartz_cron_expression: "0 0 5 * * ?"
++        quartz_cron_expression: "0 30 4 * * ?"
+         timezone_id: Europe/London
+       max_concurrent_runs: 1
+       timeout_seconds: 3600
+@@ -22,8 +22,9 @@ resources:
+             inputs: >-
+               [{"country": "uk", "currency": "GBP"},
+                {"country": "germany", "currency": "EUR"},
+-               {"country": "poland", "currency": "PLN"}]
+-            concurrency: 3
++               {"country": "poland", "currency": "PLN"},
++               {"country": "sweden", "currency": "SEK"}]
++            concurrency: 4
+             task:
+               task_key: land_country
+               max_retries: 1
+@@ -87,9 +88,18 @@ resources:
+             job_parameters:
+               order_date: "{{job.parameters.order_date}}"
+ 
+-        - task_key: refresh_dashboard
++        # Stops a wrong total before it reaches the dashboard.
++        - task_key: check_totals
+           depends_on:
+             - task_key: daily_summary
++          notebook_task:
++            notebook_path: ../src/check_totals.py
++            base_parameters:
++              largest_jump: "0.5"
++
++        - task_key: refresh_dashboard
++          depends_on:
++            - task_key: check_totals
+           dashboard_task:
+             dashboard_id: ${resources.dashboards.sales.id}
+             warehouse_id: ${var.warehouse_id}
+@@ -104,4 +114,4 @@ resources:
+           notebook_task:
+             notebook_path: ../src/remove_old_files.py
+             base_parameters:
+-              keep_days: "30"
++              keep_days: "90"
+diff --git a/retail-orders/resources/reporting.yml b/retail-orders/resources/reporting.yml
+index dfb8910..97e4102 100644
+--- a/retail-orders/resources/reporting.yml
++++ b/retail-orders/resources/reporting.yml
+@@ -8,20 +8,23 @@ resources:
+       dataset_schema: ${resources.schemas.retail.name}
+ 
+   alerts:
+-    low_sales:
+-      display_name: Sales are low
++    sales_dropped:
++      display_name: Sales dropped
+       warehouse_id: ${var.warehouse_id}
+       query_text: |
+-        SELECT coalesce(sum(revenue_gbp), 0) AS revenue_today
++        SELECT coalesce(
++          sum(revenue_gbp) FILTER (WHERE order_date = current_date())
++            / sum(revenue_gbp) FILTER (WHERE order_date = current_date() - 7),
++          1
++        ) AS share_of_last_week
+         FROM ${var.catalog}.${resources.schemas.retail.name}.revenue_by_country
+-        WHERE order_date = current_date()
+       evaluation:
+         source:
+-          name: revenue_today
++          name: share_of_last_week
+         comparison_operator: LESS_THAN
+         threshold:
+           value:
+-            double_value: 100
++            double_value: 0.6
+         empty_result_state: OK
+       schedule:
+         quartz_cron_schedule: "0 0 9 * * ?"
+diff --git a/retail-orders/resources/storage.yml b/retail-orders/resources/storage.yml
+index 1f982ec..f02b8ec 100644
+--- a/retail-orders/resources/storage.yml
++++ b/retail-orders/resources/storage.yml
+@@ -10,7 +10,7 @@ resources:
+     landing:
+       catalog_name: ${var.catalog}
+       schema_name: ${resources.schemas.retail.name}
+-      name: landing
++      name: incoming
+       comment: One JSON file per country and day.
+ 
+   # The bundle makes the scope. Put the key in it yourself: see the README.
+diff --git a/retail-orders/src/check_totals.py b/retail-orders/src/check_totals.py
+new file mode 100644
+index 0000000..dac226d
+--- /dev/null
++++ b/retail-orders/src/check_totals.py
+@@ -0,0 +1,19 @@
++# Databricks notebook source
++# Fails the run when a day's revenue is far from the day before.
++schema = dbutils.widgets.get("schema")
++order_date = dbutils.widgets.get("order_date")
++largest_jump = float(dbutils.widgets.get("largest_jump"))
++
++# COMMAND ----------
++
++days = spark.sql(
++    f"""
++    SELECT order_date, revenue_gbp FROM {schema}.daily_summary
++    WHERE order_date <= DATE'{order_date}'
++    ORDER BY order_date DESC LIMIT 2
++    """
++).collect()
++if len(days) == 2 and days[1].revenue_gbp:
++    jump = abs(days[0].revenue_gbp / days[1].revenue_gbp - 1)
++    if jump > largest_jump:
++        raise ValueError(f"Revenue moved by {jump:.0%} since {days[1].order_date}")
+diff --git a/retail-orders/src/land_orders.py b/retail-orders/src/land_orders.py
+index 8187bf1..0de9e6e 100644
+--- a/retail-orders/src/land_orders.py
++++ b/retail-orders/src/land_orders.py
+@@ -12,7 +12,7 @@ landing_path = dbutils.widgets.get("landing_path")
+ # COMMAND ----------
+ 
+ products = {"mug": 9.5, "notebook": 4.0, "backpack": 59.0, "desk lamp": 34.0}
+-rates = {"GBP": 1.0, "EUR": 1.17, "PLN": 5.05}
++rates = {"GBP": 1.0, "EUR": 1.17, "PLN": 5.05, "SEK": 12.9}
+ 
+ # The same country and day always give the same orders.
+ rng = random.Random(f"{country}-{order_date}")
+diff --git a/retail-orders/src/load_exchange_rates.py b/retail-orders/src/load_exchange_rates.py
+index 8001176..af219fd 100644
+--- a/retail-orders/src/load_exchange_rates.py
++++ b/retail-orders/src/load_exchange_rates.py
+@@ -10,7 +10,7 @@ if not api_key:
+ 
+ # COMMAND ----------
+ 
+-rates = [("GBP", 1.0), ("EUR", 0.855), ("PLN", 0.198)]
++rates = [("GBP", 1.0), ("EUR", 0.855), ("PLN", 0.198), ("SEK", 0.078)]
+ (
+     spark.createDataFrame(rates, "currency STRING, gbp_per_unit DOUBLE")
+     .selectExpr("currency", "gbp_per_unit", f"DATE'{order_date}' AS loaded_for")
+diff --git a/retail-orders/src/pipeline/revenue.sql b/retail-orders/src/pipeline/revenue.sql
+index 633e58c..5c22a4d 100644
+--- a/retail-orders/src/pipeline/revenue.sql
++++ b/retail-orders/src/pipeline/revenue.sql
+@@ -4,6 +4,7 @@ AS SELECT
+   order_date,
+   country,
+   count(*) AS orders,
++  round(avg(amount_gbp), 2) AS average_order_gbp,
+   round(sum(amount_gbp), 2) AS revenue_gbp
+ FROM orders_clean
+ WHERE NOT refunded

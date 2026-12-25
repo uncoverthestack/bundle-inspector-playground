@@ -1,0 +1,30 @@
+resources:
+  schemas:
+    finance:
+      catalog_name: ${var.catalog}
+      name: month_end_close
+
+  volumes:
+    invoices:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.finance.name}
+      name: invoices
+
+  alerts:
+    # Watches production, whichever target deploys it.
+    open_items:
+      display_name: Invoices without a payment
+      warehouse_id: ${var.warehouse_id}
+      query_text: |
+        SELECT count(*) AS open_items
+        FROM finance_prod.month_end_close.unmatched_invoices
+      evaluation:
+        source:
+          name: open_invoices
+        comparison_operator: GREATER_THAN
+        threshold:
+          value:
+            double_value: 50
+      schedule:
+        quartz_cron_schedule: "0 0 8 * * ?"
+        timezone_id: Europe/London

@@ -1,0 +1,25 @@
+# Stands in for the website and the app: every run lands a few more events.
+resources:
+  jobs:
+    sample_events:
+      name: sample_events
+      parameters:
+        - name: schema
+          default: ${var.catalog}.${resources.schemas.web.name}
+        - name: events_path
+          default: /Volumes/${var.catalog}/${resources.schemas.web.name}/${resources.volumes.events.name}
+      tasks:
+        - task_key: land_events
+          for_each_task:
+            inputs: '["web", "app"]'
+            concurrency: 2
+            task:
+              task_key: land_channel
+              notebook_task:
+                notebook_path: ../src/sample/land_events.py
+                base_parameters:
+                  channel: "{{input}}"
+        - task_key: load_campaigns
+          notebook_task:
+            notebook_path: ../src/sample/load_campaigns.sql
+            # No warehouse: a SQL notebook runs on serverless compute too.

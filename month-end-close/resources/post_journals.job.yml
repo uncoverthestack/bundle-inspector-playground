@@ -1,0 +1,13 @@
+resources:
+  jobs:
+    post_journals:
+      name: post_journals
+      parameters:
+        - name: approved_by
+          default: nobody
+        - name: schema
+          default: ${var.catalog}.${resources.schemas.finance.name}
+      tasks:
+        - task_key: post
+          notebook_task:
+            notebook_path: ../src/post_journals.py

@@ -1,0 +1,28 @@
+# An app where shop staff look up a member and add points. Its data is in Lakebase (Postgres).
+# There is no job here at all. Open the graph, then Branches on the Lakebase project's box.
+bundle:
+  name: loyalty_app
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog that lists the synced table
+    default: workspace
+  app_name:
+    description: App names are shared by the whole workspace, so each developer gets their own
+    default: loyalty-${workspace.current_user.domain_friendly_name}
+
+targets:
+  dev:
+    mode: development
+    default: true
+
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: retail_prod
+      app_name: loyalty-desk

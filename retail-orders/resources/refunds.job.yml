@@ -1,0 +1,21 @@
+# Started by daily_orders. It can also be run on its own for one day.
+resources:
+  jobs:
+    refunds:
+      name: refunds
+      description: Works out what each refunded order costs.
+      parameters:
+        - name: order_date
+          default: "{{job.start_time.iso_date}}"
+        - name: schema
+          default: ${var.catalog}.${resources.schemas.retail.name}
+      tasks:
+        - task_key: match_refunds
+          notebook_task:
+            notebook_path: ../src/match_refunds.py
+        - task_key: refund_totals
+          depends_on:
+            - task_key: match_refunds
+          notebook_task:
+            notebook_path: ../src/refund_totals.sql
+            warehouse_id: ${var.warehouse_id}

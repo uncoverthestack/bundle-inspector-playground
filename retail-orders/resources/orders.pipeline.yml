@@ -1,0 +1,13 @@
+resources:
+  pipelines:
+    orders:
+      name: orders
+      serverless: true
+      catalog: ${var.catalog}
+      schema: ${resources.schemas.retail.name}
+      libraries:
+        - glob:
+            include: ../src/pipeline/**
+      configuration:
+        landing_path: /Volumes/${var.catalog}/${resources.schemas.retail.name}/${resources.volumes.landing.name}
+        min_order_value: ${var.min_order_value}

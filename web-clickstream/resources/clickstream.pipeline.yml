@@ -1,0 +1,23 @@
+resources:
+  pipelines:
+    clickstream:
+      name: clickstream
+      serverless: true
+      channel: CURRENT
+      catalog: ${var.catalog}
+      schema: ${resources.schemas.web.name}
+      # The pipeline's files import shared/visits.py from here.
+      root_path: ../src
+      libraries:
+        - glob:
+            include: ../src/pipeline/**
+      configuration:
+        events_path: /Volumes/${var.catalog}/${resources.schemas.web.name}/${resources.volumes.events.name}
+        markets: ${var.markets}
+        visit_gap_minutes: "30"
+      notifications:
+        - email_recipients:
+            - ${workspace.current_user.userName}
+          alerts:
+            - on-update-failure
+            - on-flow-failure

@@ -1,0 +1,2 @@
+# Keeps the patch usable on Windows, where Git may change line endings.
+*.patch -text

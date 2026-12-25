@@ -1,0 +1,71 @@
+resources:
+  postgres_projects:
+    # Creating the project also creates its first branch, called production.
+    loyalty:
+      project_id: loyalty-${bundle.target}
+      display_name: Loyalty points
+      pg_version: 17
+      history_retention_duration: "604800s"
+
+  postgres_branches:
+    # A copy of production to test releases on. It stays.
+    staging:
+      parent: ${resources.postgres_projects.loyalty.id}
+      branch_id: staging
+      source_branch: ${resources.postgres_projects.loyalty.id}/branches/production
+      no_expiry: true
+
+    # One feature, made from staging. It removes itself after a week.
+    points_expiry:
+      parent: ${resources.postgres_projects.loyalty.id}
+      branch_id: feature-points-expiry
+      source_branch: ${resources.postgres_branches.staging.id}
+      ttl: "604800s"
+
+  postgres_endpoints:
+    # A new branch comes with a read-write endpoint. This takes it over, to set its size.
+    staging_rw:
+      parent: ${resources.postgres_branches.staging.id}
+      endpoint_id: primary
+      endpoint_type: ENDPOINT_TYPE_READ_WRITE
+      replace_existing: true
+      autoscaling_limit_min_cu: 0.5
+      autoscaling_limit_max_cu: 1
+      suspend_timeout_duration: "300s"
+
+  postgres_roles:
+    owner:
+      parent: ${resources.postgres_projects.loyalty.id}/branches/production
+      role_id: loyalty-owner
+      postgres_role: loyalty_owner
+
+  postgres_databases:
+    points_db:
+      parent: ${resources.postgres_projects.loyalty.id}/branches/production
+      database_id: loyalty
+      postgres_database: loyalty
+      role: ${resources.postgres_roles.owner.id}
+
+  postgres_snapshot_schedules:
+    nightly:
+      branch: ${resources.postgres_projects.loyalty.id}/branches/production
+      schedule:
+        - daily_schedule:
+            hour: 2
+          retention: "604800s"
+
+  # The member list comes from a table in Unity Catalog: here the sample customers that
+  # every workspace has.
+  postgres_synced_tables:
+    members:
+      synced_table_id: ${var.catalog}.${resources.schemas.loyalty_lists.name}.members
+      branch: ${resources.postgres_projects.loyalty.id}/branches/production
+      postgres_database: ${resources.postgres_databases.points_db.postgres_database}
+      source_table_full_name: samples.tpch.customer
+      primary_key_columns: [c_custkey]
+      scheduling_policy: SNAPSHOT
+
+  schemas:
+    loyalty_lists:
+      catalog_name: ${var.catalog}
+      name: loyalty

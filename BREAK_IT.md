@@ -1,6 +1,6 @@
 # Break it yourself
 
-Open `clean/` and make one of these edits. Save the file and watch the Problems panel. Undo the edit (`Ctrl+Z`, then save) before the next one.
+Open [`clean/`](clean) and make one of these edits. Save the file and watch the Problems panel. Undo the edit (`Ctrl+Z`, then save) before the next one.
 
 The first eight pass `databricks bundle validate`, so the inspector is the only warning you get before deploy. The last three are also caught by validate. They're here to show the inspector flags them while you type, with a fix in the light bulb.
 

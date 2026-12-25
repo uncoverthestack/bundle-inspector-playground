@@ -1,0 +1,82 @@
+resources:
+  jobs:
+    month_end_close:
+      name: month_end_close
+      description: Runs on the first of the month and closes the one before.
+      schedule:
+        quartz_cron_expression: "0 0 4 1 * ?"
+        timezone_id: Europe/London
+      parameters:
+        - name: schema
+          default: ${var.catalog}.${resources.schemas.finance.name}
+      tasks:
+        - task_key: load_invoices
+          notebook_task:
+            notebook_path: ../src/load_invoices.py
+            base_parameters:
+              # The last day of the month that just ended.
+              closing_day: "{{job.start_time - 1.day.iso_date}}"
+
+        - task_key: refresh_ledger
+          depends_on:
+            - task_key: load_invoices
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.ledger.id}
+
+        - task_key: reconcile
+          depends_on:
+            - task_key: refresh_ledger
+          for_each_task:
+            inputs: >-
+              [{"entity": "uk", "account": "4000"},
+               {"entity": "germany", "account": "4100"},
+               {"entity": "poland", "acount": "4200"}]
+            concurrency: 3
+            task:
+              task_key: reconcile_entity
+              notebook_task:
+                notebook_path: ../src/reconcile_entity.py
+                base_parameters:
+                  entity: "{{input.entity}}"
+                  account: "{{input.account}}"
+
+        - task_key: all_matched
+          depends_on:
+            - task_key: reconcile
+          condition_task:
+            op: EQUAL_TO
+            left: "{{tasks.reconcile_entity.values.unmatched}}"
+            right: "0"
+
+        - task_key: post_journals
+          depends_on:
+            - task_key: all_matched
+              outcome: "true"
+          run_job_task:
+            job_id: ${resources.jobs.post_journals.id}
+            job_parameters:
+              approver: finance-lead
+
+        - task_key: list_open_items
+          depends_on:
+            - task_key: all_matched
+              outcome: "false"
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/open_items.sql
+            parameters:
+              schema: "{{job.parameters.schema}}"
+              opened_before: "{{job.start_time.iso_date}}"
+
+        # The report goes out either way.
+        - task_key: send_report
+          depends_on:
+            - task_key: all_matched
+              outcome: "true"
+            - task_key: all_matched
+              outcome: "false"
+          notebook_task:
+            notebook_path: ../src/send_report.py
+            base_parameters:
+              invoice_count: "{{tasks.load_invoice.values.invoice_count}}"

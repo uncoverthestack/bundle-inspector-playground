@@ -1,0 +1,28 @@
+# What visitors do on a website: page views and purchases in, visits and campaign results out.
+# The pipeline is written in Python, with one SQL file. Open the graph, then its Data flow page.
+bundle:
+  name: web_clickstream
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog for every table and file of this bundle
+    default: workspace
+  markets:
+    description: The countries that get a visits table of their own
+    default: uk,germany
+
+targets:
+  dev:
+    mode: development
+    default: true
+
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: web_prod
+      markets: uk,germany,poland,france

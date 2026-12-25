@@ -3,8 +3,8 @@ resources:
     orders_pipeline:
       name: orders_pipeline
       serverless: true
-      catalog: main
-      schema: playground
+      catalog: workspace
+      schema: default
       libraries:
         - glob:
             include: ../transformation/**

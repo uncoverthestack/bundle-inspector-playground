@@ -1,0 +1,44 @@
+resources:
+  jobs:
+    refresh_clickstream:
+      name: refresh_clickstream
+      description: Starts when new events land. Refreshes the tables, then the conversion model.
+      trigger:
+        file_arrival:
+          url: /Volumes/${var.catalog}/${resources.schemas.web.name}/${resources.volumes.events.name}/
+          min_time_between_triggers_seconds: 900
+      parameters:
+        - name: schema
+          default: ${var.catalog}.${resources.schemas.web.name}
+      environments:
+        - environment_key: model
+          spec:
+            environment_version: "4"
+            dependencies:
+              - scikit-learn==1.6.1
+              - mlflow-skinny==2.22.0
+      tasks:
+        - task_key: refresh_tables
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.clickstream.id}
+
+        - task_key: train_conversion_model
+          depends_on:
+            - task_key: refresh_tables
+          environment_key: model
+          max_retries: 1
+          spark_python_task:
+            python_file: ../src/model/train.py
+            parameters:
+              - --schema
+              - "{{job.parameters.schema}}"
+              - --experiment-id
+              - ${resources.experiments.conversion.id}
+
+        - task_key: check_conversion
+          depends_on:
+            - task_key: train_conversion_model
+          notebook_task:
+            notebook_path: ../src/check_conversion.ipynb
+            base_parameters:
+              lowest_rate: "0.01"

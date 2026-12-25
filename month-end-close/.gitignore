@@ -1,0 +1,7 @@
+# From a common Python template
+__pycache__/
+*.egg-info/
+build/
+dist/
+lib/
+.databricks/
