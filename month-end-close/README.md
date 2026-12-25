@@ -7,10 +7,14 @@ A finance team's month-end close: load invoices, refresh the ledger, reconcile t
 - **10 problems and 1 note** are in the Problems panel. Point at an underlined line to see what is wrong and how to fix it. For the whole picture, open the graph and click **Issues**.
 - **1 more** is on the pipeline's **Data flow** page. Look for a dashed box that shouldn't be there.
 
+Version 0.14.0 of the inspector finds 5 of the 12. The rest need a newer version.
+
 Try it before you read on.
 
 <details>
 <summary><b>The 12 mistakes, and what each one does</b></summary>
+
+![The month_end_close job with its issues listed: each one says what is wrong and how to fix it](../images/month-end.png)
 
 **The deploy fails**
 
@@ -43,7 +47,7 @@ Try it before you read on.
 
 ## Accept a warning
 
-`resources/archive/close_2025.job.yml` isn't deployed on purpose. The inspector would warn about that, so its first line says `# dabi-ignore` and why. The sidebar still counts it: `1 ignored`.
+`resources/archive/close_2025.job.yml` isn't deployed on purpose. The inspector would warn about that, so its first line says `# dabi-ignore` and why. It is still counted: open `month-end-close` in the sidebar, and its **Problems** row says `1 ignored`.
 
 To do the same for another warning, put the cursor on it, open the light bulb and choose **Ignore warnings on this line**.
 

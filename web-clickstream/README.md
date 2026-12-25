@@ -4,7 +4,9 @@ Page views and purchases from a website and an app come in. Visits, a table per 
 
 ## What to look at
 
-Open `databricks.yml`, click **Open Graph**, then **Data flow** on the `clickstream` pipeline. The page is read from the Python and SQL files, without running them:
+Open `databricks.yml`, click **Open Graph**, then **Data flow** on the `clickstream` pipeline. The page is read from the Python and SQL files, without running them. Reading Python needs a version of the inspector newer than 0.14.0.
+
+![The Data flow page: files on the left, then the tables and views they feed, step by step](../images/data-flow.png)
 
 - **`page_views_raw`, `page_views_clean`, `visits`**: Python tables, each with a link to its line. `visits` uses a function from `src/shared/visits.py`, and the page follows it there.
 - **`purchases`**: one table filled by two flows, from the website and from the app.

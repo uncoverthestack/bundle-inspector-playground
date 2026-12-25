@@ -14,7 +14,7 @@ Open `databricks.yml` and click **Open Graph** (the cube and magnifier button at
 
 ## See what a branch changes
 
-[`try-changes.patch`](../try-changes.patch) is a week of work on this bundle: a new country, a new task, an earlier schedule, a renamed volume, a different alert. From the top folder of this repo:
+[`try-changes.patch`](../try-changes.patch) is a week of work on this bundle: a new country, a new task, an earlier schedule, a renamed volume, a different alert. Seeing it needs a version of the inspector newer than 0.14.0. From the top folder of this repo:
 
 ```sh
 git apply try-changes.patch

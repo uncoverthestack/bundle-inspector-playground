@@ -10,6 +10,8 @@ Open `databricks.yml` and click **Open Graph**. The line from the app goes to th
 - **staging**: a copy of production that stays.
 - **points_expiry**: made from staging for one feature. It expires after 7 days. The page also says the bundle sets no endpoint for it, so it keeps the one Databricks makes.
 
+![The branches page: production, staging made from it, and points_expiry made from staging](../images/branches.png)
+
 Select a branch for its details and a link to the lines that define it.
 
 ## Run it
