@@ -1,5 +1,5 @@
-# A finance team's month-end close. `databricks bundle validate` says OK.
-# It has 12 mistakes in it. The README says where to look, and what each one does.
+# A finance team's month-end close. `databricks bundle validate` says OK, and it has
+# 12 mistakes in it. The README says where to look, and what each one does.
 bundle:
   name: month_end_close
 

@@ -1,0 +1,26 @@
+# web-clickstream: a pipeline written in Python
+
+Page views and purchases from a website and an app come in. Visits, a table per market and campaign results come out, and a small model learns who buys. The inspector finds no problems here.
+
+## What to look at
+
+Open `databricks.yml`, click **Open Graph**, then **Data flow** on the `clickstream` pipeline. The page is read from the Python and SQL files, without running them:
+
+- **`page_views_raw`, `page_views_clean`, `visits`**: Python tables, each with a link to its line. `visits` uses a function from `src/shared/visits.py`, and the page follows it there.
+- **`purchases`**: one table filled by two flows, from the website and from the app.
+- **`visits_{market}`**: made in a loop, one table for each market in the pipeline's configuration. The names are only known when it runs, so the page shows the code and says so.
+- **`campaign_results`**: from a SQL file in the same pipeline.
+- **`campaigns`**: dashed, because another job loads it.
+
+Then go back to the overview and select the pipeline: **Configuration** and **Alerts** open to their values. The `refresh_clickstream` job starts when a file arrives, and its box says so.
+
+## Run it
+
+It deploys to a workspace with serverless compute and a catalog called `workspace`.
+
+```sh
+databricks bundle deploy -t dev
+databricks bundle run sample_events -t dev
+databricks bundle run refresh_clickstream -t dev
+databricks bundle destroy -t dev
+```
