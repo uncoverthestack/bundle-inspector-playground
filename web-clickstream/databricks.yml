@@ -9,10 +9,10 @@ include:
 variables:
   catalog:
     description: Unity Catalog catalog for every table and file of this bundle
-    default: workspace
+    default: analytics
   markets:
     description: The countries that get a visits table of their own
-    default: uk,germany
+    default: uk,germany,sweden
 
 targets:
   dev:

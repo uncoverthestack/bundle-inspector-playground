@@ -15,7 +15,7 @@ resources:
           spec:
             environment_version: "4"
             dependencies:
-              - scikit-learn==1.6.1
+              - scikit-learn==1.7.2
               - mlflow-skinny==2.22.0
       tasks:
         - task_key: refresh_tables
@@ -26,7 +26,7 @@ resources:
           depends_on:
             - task_key: refresh_tables
           environment_key: model
-          max_retries: 1
+          max_retries: 2
           spark_python_task:
             python_file: ../src/model/train.py
             parameters:

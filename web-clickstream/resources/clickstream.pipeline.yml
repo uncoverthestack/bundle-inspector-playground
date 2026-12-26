@@ -14,7 +14,7 @@ resources:
       configuration:
         events_path: /Volumes/${var.catalog}/${resources.schemas.web.name}/${resources.volumes.events.name}
         markets: ${var.markets}
-        visit_gap_minutes: "30"
+        visit_gap_minutes: "45"
       notifications:
         - email_recipients:
             - ${workspace.current_user.userName}
