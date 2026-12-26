@@ -10,7 +10,7 @@ resources:
     landing:
       catalog_name: ${var.catalog}
       schema_name: ${resources.schemas.retail.name}
-      name: landing
+      name: incoming
       comment: One JSON file per country and day.
 
   # The bundle makes the scope. Put the key in it yourself: see the README.
