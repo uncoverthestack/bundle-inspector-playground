@@ -15,7 +15,8 @@ SELECT
   c.budget,
   coalesce(v.visits, 0) AS visits,
   coalesce(s.purchases, 0) AS purchases,
-  coalesce(s.revenue, 0) AS revenue
+  coalesce(s.revenue, 0) AS revenue,
+  round(coalesce(s.revenue, 0) / c.budget, 2) AS revenue_per_pound
 FROM campaigns c
 LEFT JOIN visits_per_campaign v USING (campaign)
 LEFT JOIN sales_per_campaign s USING (campaign);

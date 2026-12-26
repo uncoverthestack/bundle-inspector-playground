@@ -18,5 +18,6 @@ def number_visits(views: DataFrame, gap_minutes: int) -> DataFrame:
         F.first("market").alias("market"),
         F.first("campaign").alias("campaign"),
         F.min("happened_at").alias("started_at"),
+        F.max("happened_at").alias("ended_at"),
         F.count("*").alias("pages"),
     )
