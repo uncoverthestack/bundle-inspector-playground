@@ -8,20 +8,23 @@ resources:
       dataset_schema: ${resources.schemas.retail.name}
 
   alerts:
-    low_sales:
-      display_name: Sales are low
+    sales_dropped:
+      display_name: Sales dropped
       warehouse_id: ${var.warehouse_id}
       query_text: |
-        SELECT coalesce(sum(revenue_gbp), 0) AS revenue_today
+        SELECT coalesce(
+          sum(revenue_gbp) FILTER (WHERE order_date = current_date())
+            / sum(revenue_gbp) FILTER (WHERE order_date = current_date() - 7),
+          1
+        ) AS share_of_last_week
         FROM ${var.catalog}.${resources.schemas.retail.name}.revenue_by_country
-        WHERE order_date = current_date()
       evaluation:
         source:
-          name: revenue_today
+          name: share_of_last_week
         comparison_operator: LESS_THAN
         threshold:
           value:
-            double_value: 100
+            double_value: 0.6
         empty_result_state: OK
       schedule:
         quartz_cron_schedule: "0 0 9 * * ?"
