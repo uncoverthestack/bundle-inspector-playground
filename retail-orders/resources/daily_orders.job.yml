@@ -16,14 +16,15 @@ resources:
         - name: landing_path
           default: /Volumes/${var.catalog}/${resources.schemas.retail.name}/${resources.volumes.landing.name}
       tasks:
-        # One run per country, three at a time.
+        # One run per country, four at a time.
         - task_key: land_orders
           for_each_task:
             inputs: >-
               [{"country": "uk", "currency": "GBP"},
                {"country": "germany", "currency": "EUR"},
-               {"country": "poland", "currency": "PLN"}]
-            concurrency: 3
+               {"country": "poland", "currency": "PLN"},
+               {"country": "sweden", "currency": "SEK"}]
+            concurrency: 4
             task:
               task_key: land_country
               max_retries: 1

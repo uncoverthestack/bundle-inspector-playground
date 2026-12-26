@@ -10,7 +10,7 @@ if not api_key:
 
 # COMMAND ----------
 
-rates = [("GBP", 1.0), ("EUR", 0.855), ("PLN", 0.198)]
+rates = [("GBP", 1.0), ("EUR", 0.855), ("PLN", 0.198), ("SEK", 0.078)]
 (
     spark.createDataFrame(rates, "currency STRING, gbp_per_unit DOUBLE")
     .selectExpr("currency", "gbp_per_unit", f"DATE'{order_date}' AS loaded_for")

@@ -12,7 +12,7 @@ landing_path = dbutils.widgets.get("landing_path")
 # COMMAND ----------
 
 products = {"mug": 9.5, "notebook": 4.0, "backpack": 59.0, "desk lamp": 34.0}
-rates = {"GBP": 1.0, "EUR": 1.17, "PLN": 5.05}
+rates = {"GBP": 1.0, "EUR": 1.17, "PLN": 5.05, "SEK": 12.9}
 
 # The same country and day always give the same orders.
 rng = random.Random(f"{country}-{order_date}")
