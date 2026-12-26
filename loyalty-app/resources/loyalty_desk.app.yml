@@ -2,7 +2,7 @@ resources:
   apps:
     loyalty_desk:
       name: ${var.app_name}
-      description: Look up a member, see their points, add more.
+      description: Look up a member, see their points, add more. Points expire after a year.
       source_code_path: ../app
       resources:
         - name: loyalty-db

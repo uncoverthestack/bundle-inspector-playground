@@ -11,6 +11,7 @@ workspace = WorkspaceClient()
 
 # Databricks sets PGHOST, PGDATABASE and PGUSER from the app's loyalty-db resource.
 SCHEMA = "loyalty_desk"
+STILL_VALID = f"{SCHEMA}.points.last_earned > current_date - INTERVAL '1 year'"
 
 
 def connect():
@@ -32,12 +33,18 @@ def create_table():
         db.execute(
             f"CREATE TABLE IF NOT EXISTS {SCHEMA}.points (member_id BIGINT PRIMARY KEY, points INT NOT NULL)"
         )
+        db.execute(
+            f"ALTER TABLE {SCHEMA}.points ADD COLUMN IF NOT EXISTS last_earned DATE NOT NULL DEFAULT current_date"
+        )
 
 
 @app.get("/members/{member_id}")
 def read_member(member_id: int):
     with connect() as db:
-        row = db.execute(f"SELECT points FROM {SCHEMA}.points WHERE member_id = %s", [member_id]).fetchone()
+        row = db.execute(
+            f"SELECT CASE WHEN {STILL_VALID} THEN points ELSE 0 END FROM {SCHEMA}.points WHERE member_id = %s",
+            [member_id],
+        ).fetchone()
     if row is None:
         raise HTTPException(404, "This member has no points yet")
     return {"member_id": member_id, "points": row[0]}
@@ -49,7 +56,9 @@ def add_points(member_id: int, points: int):
         row = db.execute(
             f"""
             INSERT INTO {SCHEMA}.points VALUES (%s, %s)
-            ON CONFLICT (member_id) DO UPDATE SET points = {SCHEMA}.points.points + EXCLUDED.points
+            ON CONFLICT (member_id) DO UPDATE SET
+              points = CASE WHEN {STILL_VALID} THEN {SCHEMA}.points.points ELSE 0 END + EXCLUDED.points,
+              last_earned = current_date
             RETURNING points
             """,
             [member_id, points],
