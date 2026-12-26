@@ -15,13 +15,6 @@ resources:
       source_branch: ${resources.postgres_projects.loyalty.id}/branches/production
       no_expiry: true
 
-    # One feature, made from staging. It removes itself after a week.
-    points_expiry:
-      parent: ${resources.postgres_projects.loyalty.id}
-      branch_id: feature-points-expiry
-      source_branch: ${resources.postgres_branches.staging.id}
-      ttl: "604800s"
-
   postgres_endpoints:
     # A new branch comes with a read-write endpoint. This takes it over, to set its size.
     staging_rw:
@@ -30,7 +23,7 @@ resources:
       endpoint_type: ENDPOINT_TYPE_READ_WRITE
       replace_existing: true
       autoscaling_limit_min_cu: 0.5
-      autoscaling_limit_max_cu: 1
+      autoscaling_limit_max_cu: 2
       suspend_timeout_duration: "300s"
 
   postgres_roles:
@@ -52,7 +45,7 @@ resources:
       schedule:
         - daily_schedule:
             hour: 2
-          retention: "604800s"
+          retention: "1209600s"
 
   # The member list comes from a table in Unity Catalog: here the sample customers that
   # every workspace has.
