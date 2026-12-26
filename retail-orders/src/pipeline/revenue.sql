@@ -4,6 +4,7 @@ AS SELECT
   order_date,
   country,
   count(*) AS orders,
+  round(avg(amount_gbp), 2) AS average_order_gbp,
   round(sum(amount_gbp), 2) AS revenue_gbp
 FROM orders_clean
 WHERE NOT refunded
