@@ -29,7 +29,29 @@ The inspector checks the first 10 bundles of a folder by itself, and this repo h
 | [loyalty-app](loyalty-app) | An app with a Lakebase (Postgres) database | A bundle with no jobs, and its **database branches** |
 | [month-end-close](month-end-close) | A finance team's month-end, with **12 mistakes** that `bundle validate` accepts | Problems at their exact line, how to fix each one, and how to accept a warning |
 
-Some of this is newer than version 0.14.0 of the inspector: what a branch changes, data flow from Python, accepting a warning, and 7 of the 12 mistakes. With 0.14.0 you won't see those yet.
+Some of this is newer than version 0.14.0 of the inspector: what a branch changes (also in a terminal), data flow from Python, accepting a warning, and 7 of the 12 mistakes. With 0.14.0 you won't see those yet.
+
+## See what a branch changes
+
+Three example branches, each with changes to one bundle. They are only there to look at, and are never merged.
+
+| Branch | Bundle | What you see |
+|---|---|---|
+| [`example/week-of-work`](https://github.com/uncoverthestack/bundle-inspector-playground/compare/main...example/week-of-work) | [retail-orders](retail-orders#see-what-a-branch-changes) | 13 changes: an alert that the next deploy may delete, a new task, changed notebooks, and changes only `dev` or only `prod` has |
+| [`example/move-catalog`](https://github.com/uncoverthestack/bundle-inspector-playground/compare/main...example/move-catalog) | [web-clickstream](web-clickstream#see-what-a-branch-changes) | One edited variable, after which the next deploy may delete and recreate a schema and a volume |
+| [`example/points-expire`](https://github.com/uncoverthestack/bundle-inspector-playground/compare/main...example/points-expire) | [loyalty-app](loyalty-app#see-what-a-branch-changes) | A database branch that the next deploy may delete, and new code in an app |
+
+1. Switch to a branch, with `git switch example/week-of-work` or by clicking the branch name at the bottom left of VS Code.
+2. In the inspector's sidebar, open the **Changes** row under the bundle. It compares your files with where the branch left `main`.
+3. Click **Copy changes** at the top right. **Short summary** copies what is in view, for a chat. **Full report** copies the whole bundle with a graph of the changed tasks, for a pull request.
+
+`git switch main` takes you back. The links in the table show the same change on GitHub, as lines of YAML and code.
+
+The full report also comes from a terminal, on the branch you are on:
+
+```sh
+npx @uncoverthestack/databricks-bundle-inspector changes retail-orders
+```
 
 ## One mistake each
 
@@ -72,6 +94,7 @@ With Databricks CLI v1.33.0, on 25 December 2026:
 - **Every bundle, and every edit in [BREAK_IT.md](BREAK_IT.md)**, went through `databricks bundle validate -t dev` and through the inspector.
 - **retail-orders, web-clickstream and loyalty-app** were deployed to a real workspace with serverless compute, and their jobs and app were run. Their `prod` targets were only validated.
 - **month-end-close** was deployed as it is, which fails on the misspelled task. A copy with all 12 mistakes fixed was deployed and ran. What the other 11 do comes from smaller bundles with the same mistake, run on a real workspace. Most are in the inspector's [list of tested mistakes](https://github.com/uncoverthestack/databricks-bundle-inspector/blob/main/docs/tested-rules.md).
+- **The three example branches** were made on 26 December. They went through `databricks bundle validate` without signing in, and through the inspector, which finds no problems in them. They were not deployed. `example/move-catalog` needs a catalog called `analytics`.
 - **The nine small bundles:** 02, 08 and 09 were deployed and run that day, and 03 to 07 with an earlier CLI version. 01 was seen in the CLI's output, which lists one job, not two.
 
 ## Telemetry

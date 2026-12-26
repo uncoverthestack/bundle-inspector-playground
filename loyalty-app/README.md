@@ -14,6 +14,23 @@ Open `databricks.yml` and click **Open Graph**. The line from the app goes to th
 
 Select a branch for its details and a link to the lines that define it.
 
+## See what a branch changes
+
+The branch `example/points-expire` finishes the feature that the database branch `points_expiry` was made for. Seeing it needs a version of the inspector newer than 0.14.0.
+
+```sh
+git switch example/points-expire
+```
+
+Then open the **Changes** row under `loyalty-app` in the inspector's sidebar. Look for:
+
+- the database branch `points_expiry`, which the next deploy may delete
+- the app `loyalty_desk`, whose code changed in `app.py`
+- the snapshots of `production`, kept for 14 days and not 7
+- `staging`, which may grow twice as large
+
+To go back: `git switch main`.
+
 ## Run it
 
 It deploys to a workspace with Databricks Apps, Lakebase and a catalog called `workspace`. The app and the database cost money while they are up, so remove them when you are done.

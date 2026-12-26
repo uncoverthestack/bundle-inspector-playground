@@ -14,10 +14,10 @@ Open `databricks.yml` and click **Open Graph** (the cube and magnifier button at
 
 ## See what a branch changes
 
-[`try-changes.patch`](../try-changes.patch) is a week of work on this bundle: a new country, a new task, an earlier schedule, a renamed volume, a different alert. Seeing it needs a version of the inspector newer than 0.14.0. From the top folder of this repo:
+The branch `example/week-of-work` is a week of work on this bundle: a new country, a new task, an earlier schedule, a renamed volume, a different alert. Seeing it needs a version of the inspector newer than 0.14.0.
 
 ```sh
-git apply try-changes.patch
+git switch example/week-of-work
 ```
 
 Then open the **Changes** row under `retail-orders` in the inspector's sidebar. Look for:
@@ -27,10 +27,11 @@ Then open the **Changes** row under `retail-orders` in the inspector's sidebar. 
 - the schedule, which changes in `dev` only, as `prod` has its own
 - `min_order_value`, which changes in `prod` only
 - the pipeline, whose YAML is the same while one of its SQL files isn't
+- **Copy changes**: a short summary of what is in view, or a full report with a graph of the changed tasks
 
 The same report in a terminal: `npx @uncoverthestack/databricks-bundle-inspector changes retail-orders`.
 
-To undo it: `git apply -R try-changes.patch`.
+To go back: `git switch main`.
 
 ## Run it
 
